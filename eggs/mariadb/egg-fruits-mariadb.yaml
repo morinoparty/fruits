@@ -1,0 +1,85 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: 'https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/mariadb/egg-fruits-mariadb.yaml'
+exported_at: '2026-12-01T00:00:00+00:00'
+name: 'MariaDB (Fruits)'
+author: nikomaru@nikomaru.dev
+uuid: 73af624e-3267-4ec5-9a8b-fc8bc2cb7992
+description: 'MariaDB database server on the morinoparty/fruits MariaDB 12.3 LTS image, for plugins that only support MySQL / MariaDB. The database is initialised on the first start from the variables below.'
+tags:
+  - database
+  - mariadb
+  - mysql
+features: {  }
+docker_images:
+  'MariaDB 12.3': 'ghcr.io/morinoparty/fruits:mariadb_12.3'
+file_denylist: {  }
+startup_commands:
+  Default: 'docker-entrypoint.sh mariadbd --datadir=/home/container/mariadb --port={{SERVER_PORT}}'
+config:
+  files: {  }
+  startup:
+    done: 'ready for connections'
+  logs: {  }
+  stop: ^SIGTERM
+scripts:
+  installation:
+    script: |-
+      #!/bin/ash
+      # Nothing is downloaded here. The database is initialised on the first start,
+      # inside the runtime image: Wings runs that container as its own uid, which the
+      # data directory has to belong to, while this script runs as root.
+      mkdir -p /mnt/server
+      echo -e "The database will be initialised on the first start."
+    container: 'ghcr.io/pelican-eggs/installers:alpine'
+    entrypoint: ash
+variables:
+  -
+    name: 'Root Password'
+    description: "Password of the root user, set on the first start. root can log in from any host. Generate a separate one for each server.\r\n\r\nOnly used when the database is initialised; changing it afterwards has no effect. To change it later, run ALTER USER from a client."
+    env_variable: MARIADB_ROOT_PASSWORD
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - string
+      - 'min:16'
+      - 'max:100'
+    sort: 1
+  -
+    name: 'Database Name'
+    description: "Name of a database to create on the first start. Leave empty to create none.\r\n\r\nOnly used when the database is initialised."
+    env_variable: MARIADB_DATABASE
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - nullable
+      - 'regex:/^[A-Za-z0-9_]{1,64}$/'
+    sort: 2
+  -
+    name: 'User Name'
+    description: "Name of a user to create on the first start, with all privileges on the database above. Leave empty to create none; set User Password as well when set.\r\n\r\nOnly used when the database is initialised."
+    env_variable: MARIADB_USER
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - nullable
+      - 'regex:/^[A-Za-z0-9_]{1,80}$/'
+    sort: 3
+  -
+    name: 'User Password'
+    description: "Password of the user above.\r\n\r\nOnly used when the database is initialised."
+    env_variable: MARIADB_PASSWORD
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - nullable
+      - string
+      - 'min:16'
+      - 'max:100'
+    sort: 4

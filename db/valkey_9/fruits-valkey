@@ -1,0 +1,20 @@
+#!/bin/bash
+#
+# Starts valkey-server with the password from VALKEY_PASSWORD.
+#
+# Valkey has no environment variable for its password, and putting it in STARTUP
+# would print it to the console. The password is passed as a config line on
+# stdin instead ("-" reads the config from stdin); the remaining arguments
+# come from STARTUP.
+set -euo pipefail
+
+if [ -z "${VALKEY_PASSWORD:-}" ]; then
+	echo "VALKEY_PASSWORD is empty; refusing to start without a password." >&2
+	exit 1
+fi
+
+# Valkey config strings are double-quoted with backslash escapes.
+ESCAPED=${VALKEY_PASSWORD//\\/\\\\}
+ESCAPED=${ESCAPED//\"/\\\"}
+
+exec valkey-server - "$@" <<<"requirepass \"${ESCAPED}\""

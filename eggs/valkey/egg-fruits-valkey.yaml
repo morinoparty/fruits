@@ -1,0 +1,60 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: 'https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/valkey/egg-fruits-valkey.yaml'
+exported_at: '2026-12-01T00:00:00+00:00'
+name: 'Valkey (Fruits)'
+author: nikomaru@nikomaru.dev
+uuid: e70eecd9-c7b0-4ba3-a71c-f24c9e3d08a5
+description: 'Valkey, the BSD-licensed fork of Redis, on the morinoparty/fruits Valkey 9 image. Redis clients such as Jedis and Lettuce connect to it unchanged.'
+tags:
+  - database
+  - valkey
+  - redis
+features: {  }
+docker_images:
+  'Valkey 9': 'ghcr.io/morinoparty/fruits:valkey_9'
+file_denylist: {  }
+startup_commands:
+  Default: 'fruits-valkey --port {{SERVER_PORT}} --dir /home/container --maxmemory {{VALKEY_MAXMEMORY_MB}}mb'
+config:
+  files: {  }
+  startup:
+    done: 'Ready to accept connections'
+  logs: {  }
+  stop: ^SIGTERM
+scripts:
+  installation:
+    script: |-
+      #!/bin/ash
+      # Nothing is downloaded here: the image already contains Valkey, and its data
+      # (dump.rdb) is written to the server directory on shutdown.
+      mkdir -p /mnt/server
+    container: 'ghcr.io/pelican-eggs/installers:alpine'
+    entrypoint: ash
+variables:
+  -
+    name: 'Password'
+    description: "Password for the default user, applied on every start. Valkey refuses to start without one. Generate a separate one for each server."
+    env_variable: VALKEY_PASSWORD
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'min:16'
+      - 'max:100'
+    sort: 1
+  -
+    name: 'Max Memory (MB)'
+    description: "Memory limit for the data set (maxmemory) in MB.\r\n\r\nKeep it below the memory allocated to this server, leaving room for Valkey's own overhead and for the fork that writes dump.rdb. When the limit is reached, writes fail with an OOM error instead of the container being killed."
+    env_variable: VALKEY_MAXMEMORY_MB
+    default_value: '256'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - integer
+      - 'between:16,262144'
+    sort: 2

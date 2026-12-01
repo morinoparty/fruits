@@ -30,6 +30,13 @@
 - `LABEL org.opencontainers.image.source="https://github.com/morinoparty/fruits"` を付けてください。
 - イメージを追加・削除したら、`.github/workflows/build.yaml` の `matrix.tag` も合わせて更新してください。
 
+## データベースの Dockerfile
+
+- 各イメージは `db/<タグ>/Dockerfile` に置きます (例: `db/postgres_19/Dockerfile`)。ビルドコンテキストは `db/` です。
+- 公式イメージをベースにし、`container` ユーザーを作成して `USER container` / `WORKDIR /home/container` で動かします。公式イメージの `ENTRYPOINT` は `ENTRYPOINT []` で消し、`CMD [ "/bin/bash", "/entrypoint.sh" ]` で起動してください。
+- `LABEL org.opencontainers.image.source="https://github.com/morinoparty/fruits"` を付けてください。
+- イメージを追加・削除したら、`.github/workflows/build-db.yaml` の `matrix.tag` も合わせて更新してください。
+
 ## egg (YAML)
 
 - egg は `PLCN_v3` 形式です。先頭の `_comment` / `meta.update_url` などのヘッダーは既存のまま維持してください。
@@ -46,10 +53,15 @@
   docker build --platform linux/amd64 -f java/<tag>/Dockerfile java
   ```
   (`<tag>` は `25-temurin` などのディレクトリ名。イメージを GHCR に push してはいけません)
+- データベースの Dockerfile を変更した場合: 同じくビルドし、Wings と同じ条件で起動して確認する
+  ```bash
+  docker build --platform linux/amd64 -f db/<tag>/Dockerfile db
+  ```
+  起動は `--user 988:988 --read-only --tmpfs /tmp` と `STARTUP` (egg の起動コマンド) を付け、初回の初期化、ネットワーク越しのログイン、停止シグナルでの正常終了、コンテナを作り直した後もデータが残ることを確認してください。
 - `java/entrypoint.sh` を変更した場合: `bash -n java/entrypoint.sh` で構文を確認する
 - egg を変更した場合: YAML として読めることを確認する
   ```bash
-  python3 -c "import yaml,sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" eggs/paper/egg-fruits-paper.yaml eggs/velocity/egg-fruits-velocity.yaml
+  python3 -c "import yaml,sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" eggs/*/egg-fruits-*.yaml
   ```
 - 起動コマンドや JVM フラグを変更した場合は、README の Verification 節と同じ手順 (フラグ単体 → 結合した文字列 → 実際の起動 → `entrypoint.sh` 経由で `STARTUP` を展開) で、対象のすべてのイメージで確認してください。
   `Unrecognized` / `Ignoring option` / 非推奨の警告が出るフラグは採用しないでください。

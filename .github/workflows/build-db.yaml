@@ -1,0 +1,54 @@
+name: build db
+on:
+  workflow_dispatch:
+  # ベースの公式イメージのパッチ更新を取り込むため、Java イメージと同じく毎月作り直す
+  schedule:
+    - cron: "0 0 1 * *"
+  push:
+    branches:
+      - main
+    paths:
+      - db/**
+      - .github/workflows/build-db.yaml
+  # PR ではビルドだけ確認し、イメージは push しない
+  pull_request:
+    paths:
+      - db/**
+      - .github/workflows/build-db.yaml
+permissions:
+  contents: read
+  packages: write
+jobs:
+  push:
+    name: "fruits:${{ matrix.tag }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag:
+          - mariadb_12.3
+          - postgres_19
+          - valkey_9
+    steps:
+      - uses: actions/checkout@v7
+      # linux/amd64 だけをビルドするので QEMU (他アーキのエミュレーション) は使わない
+      - uses: docker/setup-buildx-action@v4
+        with:
+          buildkitd-flags: --debug
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./db
+          file: ./db/${{ matrix.tag }}/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/morinoparty/fruits:${{ matrix.tag }}
+          # レイヤーを GitHub Actions のキャッシュに置く (matrix のタグごとに分ける)
+          cache-from: type=gha,scope=${{ matrix.tag }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.tag }}
