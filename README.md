@@ -2,6 +2,8 @@
 
 Java container images for Minecraft servers on [Pelican](https://pelican.dev/) (and Pterodactyl), plus Paper and Velocity eggs tuned for them. Each image runs the standard Pelican `entrypoint.sh`, expanding the panel's `STARTUP` variable, so any egg expecting a Java image can use them.
 
+It also provides PostgreSQL, MariaDB and Valkey images with eggs, for the databases those servers' plugins use. See [Database images](#database-images).
+
 ## Images
 
 Published to GitHub Container Registry, `linux/amd64` only. Rebuilt monthly and on every push to `java/`.
@@ -98,6 +100,56 @@ Both commands also run on the Java 27 images without warnings; compact headers a
 
 When no `velocity.toml` exists, the installer extracts the default config from the downloaded jar so the panel can set the port, and an existing config is never overwritten.
 
+## Database images
+
+Built from the official images and published alongside the Java images, `linux/amd64` only. Rebuilt monthly, to pick up the base images' patch releases, and on every push to `db/`.
+
+| Image | Server | Base |
+|-------|--------|------|
+| `ghcr.io/morinoparty/fruits:postgres_19` | PostgreSQL 19 | `postgres:19-trixie` |
+| `ghcr.io/morinoparty/fruits:mariadb_12.3` | MariaDB 12.3 LTS | `mariadb:12.3-noble` |
+| `ghcr.io/morinoparty/fruits:valkey_9` | Valkey 9 | `valkey/valkey:9-trixie` |
+
+The tag carries the major version (and the LTS series for MariaDB) because moving a data directory to a new major version needs a migration, such as `pg_upgrade` or a dump and restore. A new major version is added as a new image rather than replacing an existing tag.
+
+Wings runs the container as its own uid with a read-only root filesystem, so only `/home/container` and a tmpfs `/tmp` are writable, and the container is recreated on every start. The images therefore:
+
+- keep the data in the server directory (`postgres_db/`, `mariadb/`, `dump.rdb`), not in the base images' volumes, which do not survive the container;
+- point the socket directories (`/var/run/postgresql`, `/run/mysqld`) at `/tmp`;
+- initialise the database on the first start, inside the runtime container, by calling the official images' `docker-entrypoint.sh` from `STARTUP`. It works under any uid and reads the `POSTGRES_*` and `MARIADB_*` variables. Initialising in the egg's install script would not work: `initdb` refuses to run as root, and the data directory has to belong to the uid Wings runs the server as.
+
+Passwords are passed as environment variables, never through `STARTUP`, so they are not printed to the console. Valkey has no password variable, so its image starts it through `fruits-valkey`, which gives `valkey-server` the password on stdin.
+
+### Which database
+
+PostgreSQL is the default choice for new work. MariaDB is there for plugins whose only external database is MySQL / MariaDB, such as CoreProtect; MySQL itself is not provided, since MariaDB covers those plugins. Valkey is the BSD-licensed fork of Redis and works with Redis clients such as Jedis and Lettuce, for plugins that use Redis for caching or messaging between servers.
+
+### Eggs
+
+Import each from URL in **Admin → Eggs → Import Egg → From URL**:
+
+```
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/postgres/egg-fruits-postgres.yaml
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/mariadb/egg-fruits-mariadb.yaml
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/valkey/egg-fruits-valkey.yaml
+```
+
+The install scripts only create the server directory; there is nothing to download.
+
+| Egg | Variables | Stop |
+|-----|-----------|------|
+| PostgreSQL | `POSTGRES_USER` (default `postgres`), `POSTGRES_PASSWORD` (required), `POSTGRES_DB` (defaults to the user name) | `^C`: SIGINT, a fast shutdown |
+| MariaDB | `MARIADB_ROOT_PASSWORD` (required; root may log in from any host), and optionally `MARIADB_DATABASE`, `MARIADB_USER` and `MARIADB_PASSWORD` | `^SIGTERM` |
+| Valkey | `VALKEY_PASSWORD` (required), `VALKEY_MAXMEMORY_MB` (default `256`) | `^SIGTERM`, which writes `dump.rdb` before exiting |
+
+- The PostgreSQL and MariaDB variables are read only when the database is initialised. Changing them later has no effect, so they are not editable by the server's users; change a password with `ALTER USER` from a client.
+- Passwords must be at least 16 characters, and no default is set: generate one per server.
+- `VALKEY_MAXMEMORY_MB` is applied on every start. Keep it below the server's allocation, leaving room for Valkey's overhead and for the fork that writes `dump.rdb`. When the limit is reached, writes fail with an OOM error (the default `noeviction` policy) instead of the container being killed.
+- Valkey saves with its default snapshot schedule (after 1 hour with 1 change, 5 minutes with 100, 1 minute with 10000) and on stop, so a crash loses the writes since the last snapshot.
+- Wings sends SIGKILL if the server has not exited 10 seconds after the stop signal. PostgreSQL and MariaDB recover from their logs on the next start. Valkey writes `dump.rdb` to a temporary file and renames it, so a killed save keeps the previous snapshot but loses the writes since then.
+- MariaDB keeps its temporary files (large sorts, `ALTER TABLE` rebuilds) in `/tmp`, the tmpfs Wings mounts with a default size of 100MB (`docker.tmpfs_size` in the Wings config), which also counts against the container's memory. Raise it there if large CoreProtect lookups or purges fail with a full temporary directory.
+- On the first start of PostgreSQL and MariaDB, the official entrypoint runs a temporary server to create the users and prints the ready line once for it, so the panel shows the server as running a few seconds before the real server is up.
+
 ## Runtime comparison
 
 | Runtime | Java 25 |
@@ -111,6 +163,8 @@ Measured on Paper 1.21.11 with the same seed and flags, generating a fresh world
 ## Verification
 
 Each startup command was checked flag by flag, then as a combined string, then with a real boot through `entrypoint.sh` with `STARTUP` set as the panel would. Boots reached `Done (...)` on Paper 26.2 and Velocity 4.2.0 on the Java 25 images. After the move to tarball-installed JDKs, every startup command was booted again on the Temurin and Zulu images for Java 25 and Java 27 (`Java 27 - G1GC` on Java 27 only), reaching `Done (...)` on Paper 26.3 and Velocity 4.3.1, and each image's `java -version` was checked against the CVE-2026-114938 fixed versions (25.0.5.1 / 27.0.1.1). The install scripts were run against the real API, including a reinstall.
+
+The database images were built with the same command as CI and run the way Wings runs them: as uid 988 (not a user in the image) with a read-only root filesystem, a tmpfs `/tmp`, Wings' dropped capabilities, `no-new-privileges`, a TTY, and `STARTUP` set to each egg's startup command. Each first start initialised the database from the egg's variables, with every password set to one containing `$`, `"`, `\` and spaces. From a separate client container, logins through the published port succeeded with that password (PostgreSQL superuser; MariaDB root and the created user; Valkey) and were refused with a wrong one, and Valkey refused commands without a password. Each server ran as PID 1 and shut down cleanly on the egg's stop signal (PostgreSQL on SIGINT, MariaDB and Valkey on SIGTERM, each within a second on small data sets). After removing the container and starting a new one on the same directory, the data was still there and the databases were not initialised again. `fruits-valkey` refused to start with an empty `VALKEY_PASSWORD`. With `VALKEY_MAXMEMORY_MB=16`, writing 40 values of 1MB stored 13 and rejected the rest with `OOM command not allowed`, and the container kept running.
 
 ## License
 

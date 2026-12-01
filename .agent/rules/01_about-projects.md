@@ -1,5 +1,6 @@
 ## このリポジトリの概要
 「fruits」という、Minecraft サーバー向けの Java コンテナイメージと、Pelican (および Pterodactyl) 用の egg をまとめたリポジトリです。
+プラグインが使うデータベース (PostgreSQL / MariaDB / Valkey) のイメージと egg も含みます。
 リポジトリ名は `fruits` です。アプリケーションのソースコードやパッケージマネージャー (package.json / Gradle など) はありません。
 
 ## 目的
@@ -37,6 +38,23 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 - Velocity egg のインストーラーは、`velocity.toml` が無いときだけ jar 内の `default-velocity.toml` を展開します (パネルが `bind = ` 行を書き換えてポートを設定するため)。既存の設定は上書きしません。
 - `WARNING: A terminally deprecated method in sun.misc.Unsafe has been called` は Java 25 で常に出ますが、上流への移行シグナルとして意図的に隠していません。
 
+### データベースのイメージと egg
+| タグ | サーバー | ベース |
+|------|----------|--------|
+| `ghcr.io/morinoparty/fruits:postgres_19` | PostgreSQL 19 | `postgres:19-trixie` |
+| `ghcr.io/morinoparty/fruits:mariadb_12.3` | MariaDB 12.3 LTS | `mariadb:12.3-noble` |
+| `ghcr.io/morinoparty/fruits:valkey_9` | Valkey 9 | `valkey/valkey:9-trixie` |
+
+- egg は `eggs/postgres/`、`eggs/mariadb/`、`eggs/valkey/` にあります。
+- 新規の用途は PostgreSQL を使います。MariaDB は MySQL / MariaDB にしか対応していないプラグイン (CoreProtect など) のためのもので、MySQL は作りません。Redis はライセンスの都合で Valkey (BSD) にしています。
+- Wings はコンテナを Wings の uid で、ルートファイルシステムを読み取り専用にして動かし、起動のたびにコンテナを作り直します。書き込めるのは `/home/container` と tmpfs の `/tmp` だけです。そのため次のようにしています。
+  - データはサーバーのディレクトリ (`postgres_db/`、`mariadb/`、`dump.rdb`) に置きます。ベースイメージの VOLUME はコンテナと一緒に消えるため使いません。
+  - ソケットのディレクトリ (`/var/run/postgresql`、`/run/mysqld`) は `/tmp` へのシンボリックリンクにしています。
+  - 初期化は egg のインストールスクリプトではなく、初回起動時に公式イメージの `docker-entrypoint.sh` で行います (`STARTUP` から呼びます)。`initdb` は root で動かず、データディレクトリは Wings の uid の所有である必要があるためです。
+- パスワードは `STARTUP` に入れず、環境変数で渡します (`entrypoint.sh` が展開後のコマンドをコンソールに表示するため)。Valkey にはパスワードの環境変数が無いので、`fruits-valkey` が標準入力から `requirepass` を渡します。
+- 停止は PostgreSQL が `^C` (SIGINT、fast shutdown)、MariaDB と Valkey が `^SIGTERM` です。Wings は `C` / `SIGINT` / `SIGTERM` / `SIGABRT` 以外のシグナルを SIGKILL として扱うので、これ以外を指定しないでください。また、停止シグナルから 10 秒で終わらなければ SIGKILL されます。
+- タグにはメジャーバージョン (MariaDB は LTS の系列) を含めます。メジャー更新はデータディレクトリの移行が必要なため、既存のタグを上げずに新しいタグのイメージとして追加します。
+
 実測値と検証方法は `README.md` に書かれています。egg や起動コマンドを変更する前に必ず読んでください。
 
 ## 主な技術スタック
@@ -49,6 +67,8 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 
 ## 構成
 - `java/` - イメージのビルドコンテキスト。`<Javaのメジャーバージョン>-<ディストリビューション>/Dockerfile` と共通の `entrypoint.sh`
-- `eggs/` - Pelican egg (`paper/`, `velocity/`)
-- `.github/workflows/build.yaml` - イメージのビルドと push
+- `db/` - データベースのイメージのビルドコンテキスト。`<タグ>/Dockerfile` と共通の `entrypoint.sh`
+- `eggs/` - Pelican egg (`paper/`, `velocity/`, `postgres/`, `mariadb/`, `valkey/`)
+- `.github/workflows/build.yaml` - Java イメージのビルドと push
+- `.github/workflows/build-db.yaml` - データベースのイメージのビルドと push
 - `README.md` - イメージ・egg の説明、検証方法、ランタイム比較

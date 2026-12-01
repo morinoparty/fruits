@@ -1,0 +1,72 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: 'https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/postgres/egg-fruits-postgres.yaml'
+exported_at: '2026-12-01T00:00:00+00:00'
+name: 'PostgreSQL (Fruits)'
+author: nikomaru@nikomaru.dev
+uuid: 48d1e198-9f53-4477-af2a-076c0733506e
+description: 'PostgreSQL database server on the morinoparty/fruits PostgreSQL 19 image. The database is initialised on the first start from the variables below.'
+tags:
+  - database
+  - postgresql
+features: {  }
+docker_images:
+  'PostgreSQL 19': 'ghcr.io/morinoparty/fruits:postgres_19'
+file_denylist: {  }
+startup_commands:
+  Default: 'docker-entrypoint.sh postgres -p {{SERVER_PORT}}'
+config:
+  files: {  }
+  startup:
+    done: 'database system is ready to accept connections'
+  logs: {  }
+  stop: ^C
+scripts:
+  installation:
+    script: |-
+      #!/bin/ash
+      # Nothing is downloaded here. The database is initialised on the first start,
+      # inside the runtime image: Wings runs that container as its own uid, which the
+      # data directory has to belong to, while this script runs as root.
+      mkdir -p /mnt/server
+      echo -e "The database will be initialised on the first start."
+    container: 'ghcr.io/pelican-eggs/installers:alpine'
+    entrypoint: ash
+variables:
+  -
+    name: 'Superuser Name'
+    description: "Name of the superuser created on the first start.\r\n\r\nOnly used when the database is initialised; changing it afterwards has no effect."
+    env_variable: POSTGRES_USER
+    default_value: postgres
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - string
+      - 'regex:/^[a-z_][a-z0-9_]{0,62}$/'
+    sort: 1
+  -
+    name: 'Superuser Password'
+    description: "Password of the superuser, set on the first start. Generate a separate one for each server.\r\n\r\nOnly used when the database is initialised; changing it afterwards has no effect. To change it later, run ALTER USER ... PASSWORD from a client."
+    env_variable: POSTGRES_PASSWORD
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - string
+      - 'min:16'
+      - 'max:100'
+    sort: 2
+  -
+    name: 'Database Name'
+    description: "Name of the database created on the first start. Leave empty to use the superuser name.\r\n\r\nOnly used when the database is initialised."
+    env_variable: POSTGRES_DB
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - nullable
+      - 'regex:/^[a-z_][a-z0-9_]{0,62}$/'
+    sort: 3

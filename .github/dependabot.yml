@@ -19,6 +19,25 @@ updates:
         update-types:
           - "version-update:semver-minor"
 
+  - package-ecosystem: "docker"
+    directories:
+      - "/db/*"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker-db:
+        patterns:
+          - "*"
+    ignore:
+      # データベースのメジャー更新はデータディレクトリの移行 (pg_upgrade など) が必要なので、新しいタグのイメージとして手動で追加する
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      # MariaDB は LTS の系列 (12.3) で固定し、次の系列には手動で移る
+      - dependency-name: "mariadb"
+        update-types:
+          - "version-update:semver-minor"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
