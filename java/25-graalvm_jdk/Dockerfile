@@ -30,6 +30,11 @@ RUN curl -fsSL -o /tmp/jdk.tar.gz "${JDK_URL}" \
 ENV JAVA_HOME=/opt/java/jdk
 ENV PATH=$JAVA_HOME/bin:$PATH
 
+# Cap glibc malloc arenas. By default glibc allows up to 8 arenas per core, and on a
+# Paper server with hundreds of threads they were seen holding over 1GB of RSS outside
+# the Java heap. The eggs' MALLOC_ARENA_MAX variable overrides this per server.
+ENV MALLOC_ARENA_MAX=2
+
 USER container
 ENV USER=container HOME=/home/container
 WORKDIR /home/container

@@ -49,10 +49,13 @@ Every command except `Java 27 - G1GC` starts on both Java 25 and Java 27. On a J
 
 The `sun.misc.Unsafe` warning on Java 25 is harmless and comes from Paper and its dependencies.
 
+Every image sets `MALLOC_ARENA_MAX=2`. By default glibc allows up to 8 malloc arenas per CPU core, and on a production Paper server with about 430 threads, arenas of 30-65MB each added over 1GB of RSS outside the Java heap. The eggs expose the same variable, so it can be changed per server; an environment variable set by the panel overrides the image's value.
+
 ### Variables
 
 - `SERVER_JARFILE`: Defaults to `paper-*.jar`. The installer renames old jars to `.jar.old` so the wildcard matches one file. A literal name such as `server.jar` also works.
 - `JVM_HEAP_MB`: Default `2048`. This is the heap alone (`-Xms` and `-Xmx`), so it must be lower than the server's allocation to leave room for non-heap usage. Setting too large a heap makes the container exit 137 with no Java-side error. The default fits a server with roughly 3GB or more allocated; below that, follow the table.
+- `MALLOC_ARENA_MAX`: Default `2`, between 1 and 64. Caps glibc malloc arenas for native allocations outside the heap (see [Images](#images)). Try `4` only if native allocation contention shows up.
 
 | Allocation | Suggested `JVM_HEAP_MB` |
 |------------|-------------------------|
@@ -88,6 +91,7 @@ Both commands also run on the Java 27 images without warnings; compact headers a
 
 - `SERVER_JARFILE`: Defaults to `velocity-*.jar`. The installer renames old jars to `.jar.old` so the wildcard matches one file; a literal name such as `server.jar` also works.
 - `JVM_HEAP_MB`: Default `512`. It sets the heap alone, so it must be lower than the server's allocation; 512 fits a 1GB allocation, and 1024 on a 2GB allocation is plenty for most networks.
+- `MALLOC_ARENA_MAX`: Default `2`, as in the Paper egg.
 - `VELOCITY_VERSION`: Selects which version to install.
 
 | Value | Installs |
@@ -163,6 +167,8 @@ Measured on Paper 1.21.11 with the same seed and flags, generating a fresh world
 ## Verification
 
 Each startup command was checked flag by flag, then as a combined string, then with a real boot through `entrypoint.sh` with `STARTUP` set as the panel would. Boots reached `Done (...)` on Paper 26.2 and Velocity 4.2.0 on the Java 25 images. After the move to tarball-installed JDKs, every startup command was booted again on the Temurin and Zulu images for Java 25 and Java 27 (`Java 27 - G1GC` on Java 27 only), reaching `Done (...)` on Paper 26.3 and Velocity 4.3.1, and each image's `java -version` was checked against the CVE-2026-114938 fixed versions (25.0.5.1 / 27.0.1.1). The install scripts were run against the real API, including a reinstall.
+
+`MALLOC_ARENA_MAX` was checked on every Java image through `entrypoint.sh`: it is `2` by default and `4` when the container is given `MALLOC_ARENA_MAX=4`, as the panel does. Its effect was measured on the Java 25 Temurin and Java 27 Zulu images on a 16-core host with a probe that starts 400 threads, has each allocate and free 50 `Deflater`s (native memory from malloc), and then counts the 64MB malloc heaps in `/proc/self/maps` and reads `VmRSS` while the threads are still alive. With glibc's default (`MALLOC_ARENA_MAX=0`) there were 124 heaps and 1.1-1.2GB of RSS; with `2` there were 2 heaps and 0.42-0.47GB; with `4`, 3-4 heaps and 0.40-0.48GB.
 
 The database images were built with the same command as CI and run the way Wings runs them: as uid 988 (not a user in the image) with a read-only root filesystem, a tmpfs `/tmp`, Wings' dropped capabilities, `no-new-privileges`, a TTY, and `STARTUP` set to each egg's startup command. Each first start initialised the database from the egg's variables, with every password set to one containing `$`, `"`, `\` and spaces. From a separate client container, logins through the published port succeeded with that password (PostgreSQL superuser; MariaDB root and the created user; Valkey) and were refused with a wrong one, and Valkey refused commands without a password. Each server ran as PID 1 and shut down cleanly on the egg's stop signal (PostgreSQL on SIGINT, MariaDB and Valkey on SIGTERM, each within a second on small data sets). After removing the container and starting a new one on the same directory, the data was still there and the databases were not initialised again. `fruits-valkey` refused to start with an empty `VALKEY_PASSWORD`. With `VALKEY_MAXMEMORY_MB=16`, writing 40 values of 1MB stored 13 and rejected the rest with `OOM command not allowed`, and the container kept running.
 
