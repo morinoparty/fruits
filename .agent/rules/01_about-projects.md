@@ -36,6 +36,7 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 - `SERVER_JARFILE` のデフォルトはワイルドカード (`paper-*.jar` / `velocity-*.jar`) です。複数の jar にマッチすると JVM は最初の 1 つを黙って起動するため、インストールスクリプトは既存の jar を `.jar.old` にリネームしてから新しい jar を保存します。
 - Velocity egg の `VELOCITY_VERSION=latest` は、`-SNAPSHOT` を含まない最新リリースを指します (Fill API の先頭は SNAPSHOT のことがあり、channel でも区別できないため)。
 - Velocity egg のインストーラーは、`velocity.toml` が無いときだけ jar 内の `default-velocity.toml` を展開します (パネルが `bind = ` 行を書き換えてポートを設定するため)。既存の設定は上書きしません。
+- すべての Java イメージで `ENV MALLOC_ARENA_MAX=2` を設定し、Paper / Velocity の egg にも同名の変数 (デフォルト `2`) を置いています。glibc はデフォルトで CPU コア数 × 8 個までアリーナを増やすため、スレッドが約 430 本ある本番の Paper で、ヒープ外の RSS が 1GB 以上増えていたためです。パネルの環境変数がイメージの `ENV` より優先されるので、サーバーごとに変更できます。
 - `WARNING: A terminally deprecated method in sun.misc.Unsafe has been called` は Java 25 で常に出ますが、上流への移行シグナルとして意図的に隠していません。
 
 ### データベースのイメージと egg

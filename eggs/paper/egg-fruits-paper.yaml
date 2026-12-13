@@ -182,3 +182,15 @@ variables:
       - integer
       - 'between:512,262144'
     sort: 5
+  -
+    name: 'glibc Malloc Arenas'
+    description: "Maximum number of glibc malloc arenas (MALLOC_ARENA_MAX) for native allocations outside the Java heap.\r\n\r\nglibc's default allows up to 8 arenas per CPU core, and with hundreds of threads they can hold well over 1GB of memory outside the heap, which counts against the server's allocation. The default of 2 keeps that small. If profiling shows native allocation contention, try 4."
+    env_variable: MALLOC_ARENA_MAX
+    default_value: '2'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - integer
+      - 'between:1,64'
+    sort: 6
