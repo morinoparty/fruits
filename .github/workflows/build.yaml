@@ -10,10 +10,12 @@ on:
       - java/**
       - .github/workflows/build.yaml
   # PR ではビルドだけ確認し、イメージは push しない
+  # dependabot_auto_merge.yml はこのワークフローの完了で動くため、それだけを変える Dependabot の PR でもビルドを走らせる
   pull_request:
     paths:
       - java/**
       - .github/workflows/build.yaml
+      - .github/workflows/dependabot_auto_merge.yml
 permissions:
   contents: read
   packages: write
