@@ -17,6 +17,11 @@ RUN apt-get update -y \
 # with the container, so anything left there would be lost.
 ENV PGDATA=/home/container/postgres_db
 
+# Read by initdb on the first start only. The builtin C.UTF-8 locale does not
+# depend on glibc, so a base image update cannot change the sort order and
+# corrupt text indexes in an existing cluster.
+ENV POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8"
+
 USER container
 ENV USER=container HOME=/home/container
 WORKDIR /home/container

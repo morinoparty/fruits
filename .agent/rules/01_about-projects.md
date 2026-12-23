@@ -53,6 +53,7 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
   - データはサーバーのディレクトリ (`postgres_db/`、`mariadb/`、`dump.rdb`) に置きます。ベースイメージの VOLUME はコンテナと一緒に消えるため使いません。
   - ソケットのディレクトリ (`/var/run/postgresql`、`/run/mysqld`) は `/tmp` へのシンボリックリンクにしています。
   - 初期化は egg のインストールスクリプトではなく、初回起動時に公式イメージの `docker-entrypoint.sh` で行います (`STARTUP` から呼びます)。`initdb` は root で動かず、データディレクトリは Wings の uid の所有である必要があるためです。
+- PostgreSQL は `POSTGRES_INITDB_ARGS` で UTF-8 / builtin `C.UTF-8` として初期化します。glibc の更新で照合順序が変わり、テキストのインデックスが壊れるのを避けるためです。初回の `initdb` でだけ使われ、既存のクラスターには影響しません。
 - パスワードは `STARTUP` に入れず、環境変数で渡します (`entrypoint.sh` が展開後のコマンドをコンソールに表示するため)。Valkey にはパスワードの環境変数が無いので、`fruits-valkey` が標準入力から `requirepass` を渡します。
 - 停止は PostgreSQL が `^C` (SIGINT、fast shutdown)、MariaDB と Valkey が `^SIGTERM` です。Wings は `C` / `SIGINT` / `SIGTERM` / `SIGABRT` 以外のシグナルを SIGKILL として扱うので、これ以外を指定しないでください。また、停止シグナルから 10 秒で終わらなければ SIGKILL されます。
 - タグにはメジャーバージョン (MariaDB は LTS の系列) を含めます。メジャー更新はデータディレクトリの移行が必要なため、既存のタグを上げずに新しいタグのイメージとして追加します。
