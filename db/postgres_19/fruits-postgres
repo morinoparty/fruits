@@ -30,7 +30,9 @@ console() {
     while server_running; do
         # Check over TCP: the temporary server that initialises the database
         # listens on the socket only, and must not be mistaken for the real one.
-        if pg_isready -q -h 127.0.0.1 -U "$user"; then
+        # Name the database, or it defaults to the user name, and the server logs
+        # a FATAL error when there is no such database.
+        if pg_isready -q -h 127.0.0.1 -U "$user" -d postgres; then
             # -n: no readline, so no escape sequences in the panel and no history
             # file, which would keep passwords typed in SQL.
             psql -n -w -U "$user" -d postgres -P pager=off
