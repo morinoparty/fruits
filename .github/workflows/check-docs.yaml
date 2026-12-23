@@ -1,0 +1,39 @@
+name: check docs
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".github/workflows/check-docs.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Installs Vite+ (vp), Node (docs/.node-version), pnpm (packageManager in
+      # docs/package.json) and the locked dependencies.
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          working-directory: docs
+          node-version-file: .node-version # relative to working-directory
+          cache: true
+          run-install: |
+            args: ["--frozen-lockfile"]
+
+      - name: Check
+        working-directory: docs
+        run: pnpm run check:ci
+
+      - name: Build
+        working-directory: docs
+        run: pnpm run build
+
+      # Runs after the build, which generates the types tsc needs.
+      - name: Typecheck
+        working-directory: docs
+        run: pnpm run typecheck

@@ -1,0 +1,30 @@
+---
+title: Java イメージ
+description: Java 25 / Java 27 のコンテナイメージの一覧と選び方
+---
+
+| イメージ | JDK |
+|----------|-----|
+| `ghcr.io/morinoparty/fruits:java_25-temurin` | Eclipse Temurin 25 |
+| `ghcr.io/morinoparty/fruits:java_25-azul_zulu` | Azul Zulu 25 |
+| `ghcr.io/morinoparty/fruits:java_25-graalvm_jdk` | GraalVM Community 25 |
+| `ghcr.io/morinoparty/fruits:java_27-temurin` | Eclipse Temurin 27 |
+| `ghcr.io/morinoparty/fruits:java_27-azul_zulu` | Azul Zulu 27 |
+
+JDK の正確なバージョンは [README](https://github.com/morinoparty/fruits#images) に記載しています。
+どのイメージも Pelican 標準の方法で起動コマンドを受け取るため、Java イメージを前提とするほかの egg からも使えます。
+
+## 選び方
+
+- 長期サポート版を使う場合は Java 25 を選びます。Java 27 は LTS ではなく、サポートは Java 28 が出る 2027 年 3 月までです。
+- Temurin と Azul Zulu の間に、計測で区別できる性能差はありませんでした。
+- GraalVM は egg の選択肢に入れていません。使う場合は、サーバーのイメージを直接編集します。
+
+:::warning
+GraalVM のイメージには、CVE-2026-114938 (Java4Shell) の修正が入っていません。Temurin と Azul Zulu のイメージは修正済みです。
+:::
+
+## ヒープ外のメモリ
+
+すべてのイメージで `MALLOC_ARENA_MAX=2` を設定し、スレッドの多いサーバーで Java ヒープ以外のメモリが増えるのを抑えています。
+Paper と Velocity の egg では、同じ名前の変数でサーバーごとに変更できます。

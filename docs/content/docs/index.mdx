@@ -1,0 +1,45 @@
+---
+title: fruits
+description: Minecraft サーバー向けのコンテナイメージと Pelican egg
+---
+
+[fruits](https://github.com/morinoparty/fruits) は、[Pelican](https://pelican.dev/) パネルで Minecraft サーバーとデータベースを動かすための、コンテナイメージと egg をまとめたリポジトリです。
+
+## 提供しているもの
+
+| 種類 | 内容 |
+|------|------|
+| [Java イメージ](/minecraft/images) | Java 25 / Java 27 の実行環境 |
+| [Paper egg](/minecraft/paper) | Paper サーバー |
+| [Velocity egg](/minecraft/velocity) | Velocity プロキシ |
+| [PostgreSQL egg](/database/postgresql) | PostgreSQL 19 |
+| [MariaDB egg](/database/mariadb) | MariaDB 12.3 LTS |
+| [Valkey egg](/database/valkey) | Valkey 9 |
+
+イメージは GitHub Container Registry (`ghcr.io/morinoparty/fruits`) で、`linux/amd64` 向けに公開しています。
+
+## egg をインポートする
+
+パネルの **Admin → Eggs → Import Egg → From URL** に、使いたい egg の URL を入力します。
+
+```text title="Paper"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/paper/egg-fruits-paper.yaml
+```
+
+```text title="Velocity"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/velocity/egg-fruits-velocity.yaml
+```
+
+```text title="PostgreSQL"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/postgres/egg-fruits-postgres.yaml
+```
+
+```text title="MariaDB"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/mariadb/egg-fruits-mariadb.yaml
+```
+
+```text title="Valkey"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/valkey/egg-fruits-valkey.yaml
+```
+
+インポートした egg は、同じ URL から更新できます。手順は [egg の更新](/operation/update-eggs) を参照してください。

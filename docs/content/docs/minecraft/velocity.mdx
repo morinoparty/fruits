@@ -1,0 +1,28 @@
+---
+title: Velocity
+description: Velocity egg の変数と設定ファイル
+---
+
+[Velocity](https://papermc.io/software/velocity) プロキシ用の egg です。Java 25 と Java 27 の、Temurin と Azul Zulu のイメージを選べます。
+起動コマンドは、Velocity の [tuning guide](https://docs.papermc.io/velocity/tuning/) に沿った `Default` だけです。
+
+## 変数
+
+| 変数 | デフォルト | 内容 |
+|------|------------|------|
+| `VELOCITY_VERSION` | `latest` | インストールするバージョンです。 |
+| `JVM_HEAP_MB` | `512` | Java ヒープの大きさです。サーバーの割り当てより小さくします。割り当てが 1GB なら 512、2GB なら 1024 が目安です。 |
+| `SERVER_JARFILE` | `velocity-*.jar` | 起動する JAR です。 |
+| `MALLOC_ARENA_MAX` | `2` | ヒープ外のメモリ確保の設定です。通常は変更不要です。 |
+
+`VELOCITY_VERSION` には次の値を指定できます。
+
+| 値 | インストールされるもの |
+|----|------------------------|
+| `latest` | 最新のリリース |
+| `snapshot` | `-SNAPSHOT` も含めた最新のバージョン |
+| `4.2.1-SNAPSHOT` などのバージョン | 指定したバージョン。存在しない場合は `latest` と同じ |
+
+## 設定ファイル
+
+`velocity.toml` がない場合は、インストール時にデフォルトの設定を作成します。すでにある設定は上書きしません。

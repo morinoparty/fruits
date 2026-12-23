@@ -9,4 +9,4 @@
   `db/entrypoint.sh` はデータベースのイメージ共通のエントリーポイントです。
 - `eggs/<ソフトウェア名>/egg-fruits-<ソフトウェア名>.yaml` に egg を配置します (例: `eggs/velocity/egg-fruits-velocity.yaml`)。
 - `.github/workflows/` に GitHub Actions のワークフローを配置します。
-- ドキュメントはルートの `README.md` に書きます。
+- ドキュメントはルートの `README.md` と、`docs/content/docs/` (docs サイト) に書きます。

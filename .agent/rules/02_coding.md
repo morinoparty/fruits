@@ -45,7 +45,7 @@
 
 ## 確認コマンド
 
-このリポジトリには package.json や Makefile は無く、ビルドは CI (`.github/workflows/build.yaml`) の Docker ビルドです。
+`docs/` を除いて package.json や Makefile は無く、イメージのビルドは CI (`.github/workflows/build.yaml`) の Docker ビルドです。
 コードを書いた後は、変更した内容に応じて以下を実行して確認してください。
 
 - Dockerfile を変更した場合: CI と同じコンテキストでビルドする
