@@ -22,11 +22,13 @@ ENV PGDATA=/home/container/postgres_db
 # corrupt text indexes in an existing cluster.
 ENV POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8"
 
+COPY ./postgres_19/fruits-postgres /usr/local/bin/fruits-postgres
+
 USER container
 ENV USER=container HOME=/home/container
 WORKDIR /home/container
 
 COPY ./../entrypoint.sh /entrypoint.sh
-# Clear the image's docker-entrypoint.sh ENTRYPOINT; the egg's STARTUP calls it instead.
+# Clear the image's docker-entrypoint.sh ENTRYPOINT; the egg's STARTUP calls it through fruits-postgres.
 ENTRYPOINT []
 CMD [ "/bin/bash", "/entrypoint.sh" ]
