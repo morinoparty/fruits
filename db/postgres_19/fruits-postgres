@@ -1,0 +1,55 @@
+#!/bin/bash
+#
+# Run PostgreSQL with psql attached to the panel's console.
+#
+# postgres does not read stdin, so on its own it ignores whatever is typed in the
+# console. This script runs the server in the background and connects psql to the
+# console as the superuser, over the local socket. Arguments go to postgres.
+
+# Read by postgres, docker-entrypoint.sh, psql and pg_isready alike.
+export PGPORT="${SERVER_PORT:-5432}"
+
+docker-entrypoint.sh postgres "$@" < /dev/null &
+server=$!
+
+# Wings signals only this script. Always ask for a fast shutdown: a smart one
+# (SIGTERM) would wait for the console's own session to disconnect.
+stop() {
+    kill -INT "$server" 2> /dev/null
+}
+trap stop INT TERM
+
+server_running() {
+    kill -0 "$server" 2> /dev/null
+}
+
+# Runs in the background, because bash delays traps while a foreground command runs.
+console() {
+    local user="${POSTGRES_USER:-postgres}"
+
+    while server_running; do
+        # Check over TCP: the temporary server that initialises the database
+        # listens on the socket only, and must not be mistaken for the real one.
+        if pg_isready -q -h 127.0.0.1 -U "$user"; then
+            # -n: no readline, so no escape sequences in the panel and no history
+            # file, which would keep passwords typed in SQL.
+            psql -n -w -U "$user" -d postgres -P pager=off
+        fi
+        # psql ends on \q or when the server restarts; connect again.
+        sleep 2
+    done
+}
+
+# Without a terminal, stdin may be closed and psql would exit straight away.
+if [ -t 0 ]; then
+    console <&0 &
+fi
+
+# A trapped signal interrupts wait, so wait again until the server has exited.
+while server_running; do
+    wait "$server"
+done
+
+# bash keeps the status of a finished child, so this returns the server's own.
+wait "$server"
+exit $?
