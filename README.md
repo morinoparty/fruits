@@ -122,6 +122,8 @@ Wings runs the container as its own uid with a read-only root filesystem, so onl
 - point the socket directories (`/var/run/postgresql`, `/run/mysqld`) at `/tmp`;
 - initialise the database on the first start, inside the runtime container, by calling the official images' `docker-entrypoint.sh` from `STARTUP`. It works under any uid and reads the `POSTGRES_*` and `MARIADB_*` variables. Initialising in the egg's install script would not work: `initdb` refuses to run as root, and the data directory has to belong to the uid Wings runs the server as.
 
+The PostgreSQL image initialises the cluster as UTF-8 with the builtin `C.UTF-8` locale (`POSTGRES_INITDB_ARGS`). It does not depend on glibc, so a base image update cannot change the sort order and corrupt text indexes. Text sorts by code point; add a collation such as `COLLATE "ja-x-icu"` to a query that needs a language's own order. A cluster initialised before this setting keeps its `en_US.utf8` locale, and moving it over takes a dump and restore.
+
 Passwords are passed as environment variables, never through `STARTUP`, so they are not printed to the console. Valkey has no password variable, so its image starts it through `fruits-valkey`, which gives `valkey-server` the password on stdin.
 
 ### Which database
