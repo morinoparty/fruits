@@ -4,6 +4,8 @@ Java container images for Minecraft servers on [Pelican](https://pelican.dev/) (
 
 It also provides PostgreSQL, MariaDB and Valkey images with eggs, for the databases those servers' plugins use. See [Database images](#database-images).
 
+Guides for using the eggs, in Japanese, are at **https://fruits.plugin.morino.party/** (source in `docs/`).
+
 ## Images
 
 Published to GitHub Container Registry, `linux/amd64` only. Rebuilt monthly and on every push to `java/`.

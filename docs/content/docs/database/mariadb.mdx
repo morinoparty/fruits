@@ -1,0 +1,34 @@
+---
+title: MariaDB
+description: MariaDB egg の変数
+---
+
+MySQL / MariaDB だけに対応したプラグインのための egg です。ほかの用途では [PostgreSQL](/database/postgresql) を使ってください。
+
+## 変数
+
+| 変数 | 内容 |
+|------|------|
+| `MARIADB_ROOT_PASSWORD` | root のパスワードです。16 文字以上で、必須です。 |
+| `MARIADB_DATABASE` | 最初に作るデータベースの名前です。 |
+| `MARIADB_USER` | 最初に作るユーザーの名前です。上のデータベースへのすべての権限を持ちます。 |
+| `MARIADB_PASSWORD` | 上のユーザーのパスワードです。16 文字以上にします。 |
+
+プラグイン用のデータベースとユーザーは、サーバーを作るときに `MARIADB_DATABASE`、`MARIADB_USER`、`MARIADB_PASSWORD` を指定して作るのが簡単です。
+
+:::warning
+root は、どのホストからでもログインできます。プラグインからは `MARIADB_USER` で作ったユーザーで接続してください。
+:::
+
+## SQL を実行する
+
+パネルのコンソールからは SQL を実行できません。手元の `mariadb` コマンドなどのクライアントから接続してください。
+
+```bash
+mariadb -h <ホスト> -P <ポート> -u root -p
+```
+
+## 一時ファイルの容量
+
+大きな並べ替えや `ALTER TABLE` では、`/tmp` に一時ファイルを作ります。`/tmp` の容量は、Wings の初期設定では 100MB です。
+CoreProtect の大きな検索や削除が容量不足で失敗する場合は、Wings の設定の `docker.tmpfs_size` を大きくしてください。使った分は、コンテナのメモリにも数えられます。

@@ -1,7 +1,7 @@
 ## このリポジトリの概要
 「fruits」という、Minecraft サーバー向けの Java コンテナイメージと、Pelican (および Pterodactyl) 用の egg をまとめたリポジトリです。
 プラグインが使うデータベース (PostgreSQL / MariaDB / Valkey) のイメージと egg も含みます。
-リポジトリ名は `fruits` です。アプリケーションのソースコードやパッケージマネージャー (package.json / Gradle など) はありません。
+リポジトリ名は `fruits` です。アプリケーションのソースコードはありません。パッケージマネージャーを使うのは docs サイト (`docs/`、pnpm) だけです。
 
 ## 目的
 morinoparty の Minecraft サーバーを [Pelican](https://pelican.dev/) パネルで動かすための実行環境を提供します。
@@ -75,4 +75,6 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 - `eggs/` - Pelican egg (`paper/`, `velocity/`, `postgres/`, `mariadb/`, `valkey/`)
 - `.github/workflows/build.yaml` - Java イメージのビルドと push
 - `.github/workflows/build-db.yaml` - データベースのイメージのビルドと push
+- `docs/` - docs サイト (<https://fruits.plugin.morino.party/>)
+- `.github/workflows/check-docs.yaml` / `deploy-docs.yaml` - docs サイトの検証と公開
 - `README.md` - イメージ・egg の説明、検証方法、ランタイム比較
