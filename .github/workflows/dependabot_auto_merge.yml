@@ -1,4 +1,4 @@
-# Dependabot の PR を、その head commit で Docker イメージのビルド (build java / build db) がすべて成功したあとにだけ squash マージする。
+# Dependabot の PR を、その head commit で Docker イメージのビルド (build java / build db) と docs のチェック (check docs) がすべて成功したあとにだけ squash マージする。
 # gh pr merge --auto はブランチ保護の必須チェックしか待たないため使わない。代わりに、対象のワークフローのどれかが
 # 終わるたびに、同じ commit で必須のワークフローがすべて成功しているかを確かめてからマージする。
 # CI はビルドまでで、挙動のテストはない。そのため patch / minor の更新だけをマージし、major は手で見る。
@@ -6,7 +6,7 @@
 # dependabot/fetch-metadata が読むのも同じ metadata だが、この action は pull_request の payload を必要とし、
 # workflow_run では動かないため、ここで直接読む。
 # マージは GitHub App のトークンで行う。そのため push でビルドのワークフローが main で起動してイメージを push し、.github/workflows を変える PR もマージできる。
-# ビルドのワークフローは paths で絞ってあり、PR が触らない側は走らない。走らなかったものは対象外として扱う。
+# これらのワークフローは paths で絞ってあり、PR が触らないものは走らない。走らなかったものは対象外として扱う。
 #
 # workflow_run は既定のブランチにあるこのファイルで動き、書き込み権限を持つ。
 # PR のコードは checkout も実行もしない。
@@ -14,7 +14,7 @@ name: Dependabot auto-merge
 
 on:
   workflow_run:
-    workflows: ["build java", "build db"]
+    workflows: ["build java", "build db", "check docs"]
     types: [completed]
 
 permissions:
@@ -106,5 +106,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          REQUIRED_WORKFLOWS: build.yaml build-db.yaml
+          REQUIRED_WORKFLOWS: build.yaml build-db.yaml check-docs.yaml
           ALLOW_MISSING: "true"
