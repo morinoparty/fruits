@@ -4,6 +4,8 @@ Java container images for Minecraft servers on [Pelican](https://pelican.dev/) (
 
 It also provides PostgreSQL, MariaDB and Valkey images with eggs, for the databases those servers' plugins use. See [Database images](#database-images).
 
+A Node.js image and egg run prebuilt applications such as Discord bots. See [Node.js image](#nodejs-image).
+
 Guides for using the eggs, in Japanese, are at **https://fruits.plugin.morino.party/** (source in `docs/`).
 
 ## Images
@@ -160,6 +162,22 @@ The install scripts only create the server directory; there is nothing to downlo
 - MariaDB keeps its temporary files (large sorts, `ALTER TABLE` rebuilds) in `/tmp`, the tmpfs Wings mounts with a default size of 100MB (`docker.tmpfs_size` in the Wings config), which also counts against the container's memory. Raise it there if large CoreProtect lookups or purges fail with a full temporary directory.
 - On the first start of PostgreSQL and MariaDB, the official entrypoint runs a temporary server to create the users and prints the ready line once for it, so the panel shows the server as running a few seconds before the real server is up.
 
+## Node.js image
+
+`ghcr.io/morinoparty/fruits:node_26` is Node.js 26 on `node:26-trixie-slim`, `linux/amd64` only. It is rebuilt monthly and on every push to `node/`. A new major version is added as a new tag.
+
+`eggs/node/egg-fruits-node.yaml` runs an application that was built elsewhere. Import it from URL:
+
+```
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/node/egg-fruits-node.yaml
+```
+
+- The startup command is `node --env-file-if-exists=.env {{MAIN_FILE}}`. `MAIN_FILE` defaults to `dist/index.js`.
+- Nothing runs `npm install`. Resolving dependencies on every start makes the server depend on the registry and on whatever `node_modules` was left behind, and a conflict keeps the application down. Bundle the dependencies into the build and upload that.
+- The install script only creates the server directory; the application is uploaded, for example by its CI.
+- The panel shows the server as running once Node.js is launched, since the egg cannot know what each application prints when it is ready.
+- The stop signal is SIGTERM. Node.js runs as PID 1, where an unhandled SIGTERM is ignored, so the application has to handle it; otherwise Wings kills it after 10 seconds.
+
 ## Runtime comparison
 
 | Runtime | Java 25 |
@@ -179,6 +197,8 @@ Each startup command was checked flag by flag, then as a combined string, then w
 The database images were built with the same command as CI and run the way Wings runs them: as uid 988 (not a user in the image) with a read-only root filesystem, a tmpfs `/tmp`, Wings' dropped capabilities, `no-new-privileges`, a TTY, and `STARTUP` set to each egg's startup command. Each first start initialised the database from the egg's variables, with every password set to one containing `$`, `"`, `\` and spaces. From a separate client container, logins through the published port succeeded with that password (PostgreSQL superuser; MariaDB root and the created user; Valkey) and were refused with a wrong one, and Valkey refused commands without a password. Each server shut down cleanly on the egg's stop signal (PostgreSQL on SIGINT, MariaDB and Valkey on SIGTERM, each within a second on small data sets). After removing the container and starting a new one on the same directory, the data was still there and the databases were not initialised again. `fruits-valkey` refused to start with an empty `VALKEY_PASSWORD`. With `VALKEY_MAXMEMORY_MB=16`, writing 40 values of 1MB stored 13 and rejected the rest with `OOM command not allowed`, and the container kept running.
 
 `fruits-postgres` was run the same way, typing into the container's terminal: creating a role, setting its password with `\password`, creating a database and selecting Japanese text all worked, and `\q` opened a new session. The new role could log in over TCP. The server exited with 0 within a second on both SIGINT and SIGTERM with the console connected, and the data was there after recreating the container. Without a terminal it runs the server alone, and it exits with an error when the server is killed. The previous startup command was also booted on the same image.
+
+The Node.js image was built with the same command as CI and run as uid 988 with a read-only root filesystem, a tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, a TTY, and `STARTUP` set to the egg's startup command. A test application started with and without a `.env` file, read its variables, ran as PID 1, and exited with 0 on SIGTERM. A bundled Discord bot without `node_modules` started up to its login, which was rejected because the token was a dummy.
 
 ## License
 

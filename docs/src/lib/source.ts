@@ -1,13 +1,13 @@
 import { llms, loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
-import { Coffee, Database, Rocket, Wrench } from "lucide-react";
+import { Coffee, Database, Hexagon, Rocket, Wrench } from "lucide-react";
 import { createElement } from "react";
 
 import { docsRoute } from "./shared";
 
 // meta.json / frontmatter の icon で使う Lucide アイコン
 // source はブラウザでも読み込まれるため、全アイコンを含む lucideIconsPlugin は使わず、使うものだけをここに追加する
-const icons = { Coffee, Database, Rocket, Wrench };
+const icons = { Coffee, Database, Hexagon, Rocket, Wrench };
 
 export const docs = defineDocs({
     dir: "content/docs",

@@ -1,4 +1,4 @@
-# Dependabot の PR を、その head commit で Docker イメージのビルド (build java / build db) と docs のチェック (check docs) がすべて成功したあとにだけ squash マージする。
+# Dependabot の PR を、その head commit で Docker イメージのビルド (build java / build db / build node) と docs のチェック (check docs) がすべて成功したあとにだけ squash マージする。
 # gh pr merge --auto はブランチ保護の必須チェックしか待たないため使わない。代わりに、対象のワークフローのどれかが
 # 終わるたびに、同じ commit で必須のワークフローがすべて成功しているかを確かめてからマージする。
 # CI はビルドまでで、挙動のテストはない。そのため patch / minor の更新だけをマージし、major は手で見る。
@@ -14,7 +14,7 @@ name: Dependabot auto-merge
 
 on:
   workflow_run:
-    workflows: ["build java", "build db", "check docs"]
+    workflows: ["build java", "build db", "build node", "check docs"]
     types: [completed]
 
 permissions:
@@ -106,5 +106,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          REQUIRED_WORKFLOWS: build.yaml build-db.yaml check-docs.yaml
+          REQUIRED_WORKFLOWS: build.yaml build-db.yaml build-node.yaml check-docs.yaml
           ALLOW_MISSING: "true"

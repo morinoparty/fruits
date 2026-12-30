@@ -15,6 +15,7 @@ description: Minecraft サーバー向けのコンテナイメージと Pelican 
 | [PostgreSQL egg](/database/postgresql) | PostgreSQL 19 |
 | [MariaDB egg](/database/mariadb) | MariaDB 12.3 LTS |
 | [Valkey egg](/database/valkey) | Valkey 9 |
+| [Node.js egg](/app/node) | Discord Bot などの Node.js アプリ |
 
 イメージは GitHub Container Registry (`ghcr.io/morinoparty/fruits`) で、`linux/amd64` 向けに公開しています。
 
@@ -40,6 +41,10 @@ https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/mariad
 
 ```text title="Valkey"
 https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/valkey/egg-fruits-valkey.yaml
+```
+
+```text title="Node.js"
+https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/node/egg-fruits-node.yaml
 ```
 
 インポートした egg は、同じ URL から更新できます。手順は [egg の更新](/operation/update-eggs) を参照してください。
