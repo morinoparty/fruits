@@ -1,0 +1,36 @@
+---
+title: Node.js
+description: Node.js egg の使い方と、既存のサーバーからの移行
+---
+
+Discord Bot など、ビルド済みの Node.js アプリを動かす egg です。イメージは `ghcr.io/morinoparty/fruits:node_26` (Node.js 26) です。
+
+:::warning
+起動時に `npm install` を実行しません。依存パッケージを含めてビルドしたファイルをアップロードしてください。
+:::
+
+## 使い方
+
+1. egg からサーバーを作成します。
+2. ビルドしたファイルを、サーバーのディレクトリにアップロードします。
+3. 環境変数が必要な場合は、サーバーのディレクトリに `.env` を置きます。なくても起動します。
+4. サーバーを起動します。
+
+## 変数
+
+| 変数 | デフォルト | 内容 |
+|------|------------|------|
+| `MAIN_FILE` | `dist/index.js` | 起動するファイルです。 |
+
+## 停止
+
+停止すると SIGTERM が送られます。アプリが SIGTERM を処理しない場合は、10 秒後に強制終了されます。
+
+## 既存のサーバーを移行する
+
+ほかの Node.js 用 egg で動いているサーバーは、サーバーの設定で次の 2 つを変えると、ファイルを残したまま移行できます。
+
+- Docker イメージ: `ghcr.io/morinoparty/fruits:node_26`
+- 起動コマンド: `node --env-file-if-exists=.env dist/index.js`
+
+起動を確認したら、残っている `node_modules` と `package-lock.json` は削除できます。

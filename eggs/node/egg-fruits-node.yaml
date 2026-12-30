@@ -1,0 +1,45 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: 'https://raw.githubusercontent.com/morinoparty/fruits/refs/heads/main/eggs/node/egg-fruits-node.yaml'
+exported_at: '2026-12-30T00:00:00+00:00'
+name: 'Node.js (Fruits)'
+author: nikomaru@nikomaru.dev
+uuid: 72943665-3436-45bb-9338-948372810399
+description: 'Runs a prebuilt Node.js application, such as a Discord bot, on the morinoparty/fruits Node.js 26 image. Dependencies are not installed: upload a build that already contains them.'
+tags:
+  - node
+  - bot
+features: {  }
+docker_images:
+  'Node.js 26': 'ghcr.io/morinoparty/fruits:node_26'
+file_denylist: {  }
+startup_commands:
+  Default: 'node --env-file-if-exists=.env {{MAIN_FILE}}'
+config:
+  files: {  }
+  startup:
+    done: 'Starting application'
+  logs: {  }
+  stop: ^SIGTERM
+scripts:
+  installation:
+    script: |-
+      #!/bin/ash
+      # Nothing is downloaded here: the application is uploaded to the server
+      # directory, for example by its own CI.
+      mkdir -p /mnt/server
+    container: 'ghcr.io/pelican-eggs/installers:alpine'
+    entrypoint: ash
+variables:
+  -
+    name: 'Main File'
+    description: "The JavaScript file to run, relative to the server directory. It must be a build that bundles its dependencies, since nothing runs npm install."
+    env_variable: MAIN_FILE
+    default_value: dist/index.js
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - 'regex:/^[\w.\/-]+\.(js|mjs|cjs)$/'
+    sort: 1

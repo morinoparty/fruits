@@ -59,6 +59,11 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 - 停止は PostgreSQL が `^C` (SIGINT、fast shutdown)、MariaDB と Valkey が `^SIGTERM` です。Wings は `C` / `SIGINT` / `SIGTERM` / `SIGABRT` 以外のシグナルを SIGKILL として扱うので、これ以外を指定しないでください。また、停止シグナルから 10 秒で終わらなければ SIGKILL されます。
 - タグにはメジャーバージョン (MariaDB は LTS の系列) を含めます。メジャー更新はデータディレクトリの移行が必要なため、既存のタグを上げずに新しいタグのイメージとして追加します。
 
+### Node.js のイメージと egg
+- `ghcr.io/morinoparty/fruits:node_26` (`node:26-trixie-slim` ベース) と `eggs/node/` は、Discord Bot など、ビルド済みのアプリを動かすためのものです。
+- 起動時に `npm install` をしません。`node_modules` の残りやレジストリの都合で起動できなくなるためです。依存はビルドに含めてもらいます。
+- 起動の判定には、`node/entrypoint.sh` が出す `Starting application` を使います。変更するときは egg の `done` も合わせてください。
+
 実測値と検証方法は `README.md` に書かれています。egg や起動コマンドを変更する前に必ず読んでください。
 
 ## 主な技術スタック
@@ -72,9 +77,11 @@ GitHub Container Registry (GHCR) に `linux/amd64` のみで公開します。
 ## 構成
 - `java/` - イメージのビルドコンテキスト。`<Javaのメジャーバージョン>-<ディストリビューション>/Dockerfile` と共通の `entrypoint.sh`
 - `db/` - データベースのイメージのビルドコンテキスト。`<タグ>/Dockerfile` と共通の `entrypoint.sh`
-- `eggs/` - Pelican egg (`paper/`, `velocity/`, `postgres/`, `mariadb/`, `valkey/`)
+- `node/` - Node.js のイメージのビルドコンテキスト。`<メジャーバージョン>/Dockerfile` と共通の `entrypoint.sh`
+- `eggs/` - Pelican egg (`paper/`, `velocity/`, `postgres/`, `mariadb/`, `valkey/`, `node/`)
 - `.github/workflows/build.yaml` - Java イメージのビルドと push
 - `.github/workflows/build-db.yaml` - データベースのイメージのビルドと push
+- `.github/workflows/build-node.yaml` - Node.js のイメージのビルドと push
 - `docs/` - docs サイト (<https://fruits.plugin.morino.party/>)
 - `.github/workflows/check-docs.yaml` / `deploy-docs.yaml` - docs サイトの検証と公開
 - `README.md` - イメージ・egg の説明、検証方法、ランタイム比較
